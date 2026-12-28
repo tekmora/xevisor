@@ -55,3 +55,9 @@ For percentage used, match the same node, card and PCI address in Prometheus.
 ```
 
 For individual workloads, inspect `xe_vram_used_bytes` by namespace and pod. A missing pod series can mean zero usage. Check `xe_vram_exporter_up` before treating an empty graph as an idle card.
+
+## Test the alerts
+
+Run `make alerts` from the root with Helm 4 and Prometheus `promtool` on your path. It renders enabled charts with synthetic settings into a temporary directory, validates both rule groups and runs the exporter fixtures. The regular chart checks also compare the metric names used by each rule group with that component's Go source.
+
+The NRI rules cover disconnection and failed adjustments. They do not measure memory spill or predict thrashing. For workload memory, use the exporter and match the workload labels before comparing usage with a ceiling.
