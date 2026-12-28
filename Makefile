@@ -7,3 +7,7 @@ test:
 
 charts:
 	python3 -B tests/check_charts.py
+
+.PHONY: alerts
+alerts:
+	python3 -B tests/check_charts.py --alerts

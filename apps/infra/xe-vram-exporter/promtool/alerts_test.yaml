@@ -1,7 +1,4 @@
-# PromQL behavior tests for the chart-owned xe-vram-exporter PrometheusRule. The
-# repo's run-promtool-tests hook renders templates/prometheusrule.yaml with
-# DEFAULT values and extracts its groups into xe-vram-exporter.rules.yaml before
-# evaluating this suite.
+# Run make alerts from the repository root to render and test these rules.
 #
 # Fixtures use the two real cards so the card-size argument is exercised rather
 # than asserted: B580 capacity 12809404416 (11.93 GiB) on example-gpu-node-3, B60
