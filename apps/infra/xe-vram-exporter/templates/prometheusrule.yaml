@@ -1,0 +1,40 @@
+{{- if and .Values.enabled .Values.monitoring.enabled }}
+# Alerts read xe_vram_* series that only this exporter emits; shipping them with
+# the chart ties their existence to the existence of their metrics. Prometheus
+# {{ "{{ $labels.x }}" }} templating is wrapped in Helm backtick literals so Helm
+# passes it through verbatim.
+apiVersion: monitoring.coreos.com/v1
+kind: PrometheusRule
+metadata:
+  name: xe-vram-exporter
+  namespace: monitoring
+  labels:
+    release: kube-prometheus-stack
+spec:
+  groups:
+    - name: xe-vram
+      rules:
+        # Card VRAM sustained above 90%. Card total (root cgroup) / capacity, so
+        # it holds regardless of per-pod mapping.
+        - alert: XeVramHighUtilization
+          expr: |
+            xe_vram_used_total_bytes
+              / on(node, card, bdf) xe_vram_capacity_bytes
+              > 0.90
+          for: 10m
+          labels:
+            severity: warning
+          annotations:
+            summary: "Intel xe VRAM >90% on {{ `{{ $labels.node }}` }} ({{ `{{ $labels.card }}` }})"
+            description: "Card {{ `{{ $labels.bdf }}` }}/{{ `{{ $labels.card }}` }} on {{ `{{ $labels.node }}` }} at {{ `{{ $value | humanizePercentage }}` }} of capacity for 10m — co-residency headroom is nearly gone. Check which workloads share the card."
+
+        # A fixed number of free bytes has different meanings on cards of different sizes.
+        - alert: XeVramExporterDown
+          expr: xe_vram_exporter_up == 0
+          for: 10m
+          labels:
+            severity: warning
+          annotations:
+            summary: "xe-vram-exporter cannot read dmem on {{ `{{ $labels.node }}` }}"
+            description: "xe_vram_exporter_up==0 for 10m — the cgroup-v2 dmem mount or controller is unavailable, so VRAM telemetry for this node is missing. Check the DaemonSet pod, the /sys/fs/cgroup mount, and that the dmem controller is enabled (`cat /sys/fs/cgroup/cgroup.controllers`)."
+{{- end }}

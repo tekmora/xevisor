@@ -1,0 +1,35 @@
+{{- if and .Values.enabled .Values.monitoring.enabled }}
+apiVersion: v1
+kind: Service
+metadata:
+  name: xe-vram-exporter
+  namespace: kube-system
+  labels:
+    app.kubernetes.io/name: xe-vram-exporter
+spec:
+  clusterIP: None
+  selector:
+    app.kubernetes.io/name: xe-vram-exporter
+  ports:
+    - name: metrics
+      port: {{ .Values.metrics.port }}
+      targetPort: metrics
+---
+apiVersion: monitoring.coreos.com/v1
+kind: ServiceMonitor
+metadata:
+  name: xe-vram-exporter
+  namespace: kube-system
+  labels:
+    release: kube-prometheus-stack
+    app.kubernetes.io/name: xe-vram-exporter
+spec:
+  selector:
+    matchLabels:
+      app.kubernetes.io/name: xe-vram-exporter
+  namespaceSelector:
+    matchNames: [kube-system]
+  endpoints:
+    - port: metrics
+      interval: {{ .Values.monitoring.interval }}
+{{- end }}

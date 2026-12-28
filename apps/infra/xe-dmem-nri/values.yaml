@@ -1,0 +1,31 @@
+enabled: false
+
+image:
+  repository: registry.example.invalid/xe-dmem-nri
+  tag: "0.1.0"  # digest-exempt: ships disabled; digest set by the enabling PR
+  digest: ""
+
+node:
+  hostname: ""
+
+nri:
+  socketPath: /var/run/nri/nri.sock
+  pluginName: xe-dmem
+  pluginIndex: "20"
+  reconnectDelay: 5s
+
+annotation: gpu.example.invalid/xe-dmem
+
+metrics:
+  port: 8080
+
+monitoring:
+  enabled: true
+
+resources:
+  requests:
+    cpu: 10m
+    memory: 32Mi
+  limits:
+    cpu: 100m
+    memory: 64Mi

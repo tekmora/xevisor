@@ -1,0 +1,36 @@
+enabled: false
+
+image:
+  repository: registry.example.invalid/xe-vram-exporter
+  tag: "0.1.1"
+  digest: ""
+  pullPolicy: IfNotPresent
+
+nodeSelector:
+  intel.feature.node.kubernetes.io/gpu: "true"
+
+tolerations: []
+
+metrics:
+  port: 9102
+
+podMapping:
+  enabled: true
+
+rbac:
+  create: true
+
+serviceAccount:
+  name: xe-vram-exporter
+
+monitoring:
+  enabled: true
+  interval: 30s
+
+resources:
+  requests:
+    cpu: 50m
+    memory: 64Mi
+  limits:
+    cpu: 100m
+    memory: 128Mi

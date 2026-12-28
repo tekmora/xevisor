@@ -1,0 +1,129 @@
+# PromQL behavior tests for the chart-owned xe-vram-exporter PrometheusRule. The
+# repo's run-promtool-tests hook renders templates/prometheusrule.yaml with
+# DEFAULT values and extracts its groups into xe-vram-exporter.rules.yaml before
+# evaluating this suite.
+#
+# Fixtures use the two real cards so the card-size argument is exercised rather
+# than asserted: B580 capacity 12809404416 (11.93 GiB) on example-gpu-node-3, B60
+# capacity 25669140480 (23.91 GiB) on example-gpu-node-2. `on(node,card,bdf)`
+# one-to-one matching keeps only the joined labels, so the utilization alert
+# carries node/card/bdf and nothing else.
+rule_files:
+  - xe-vram-exporter.rules.yaml
+
+evaluation_interval: 1m
+
+tests:
+  # A B580 with 1.5 GiB free is below the utilization threshold.
+  - interval: 1m
+    name: the B580 at its designed near-full steady state stays silent
+    input_series:
+      - series: 'xe_vram_capacity_bytes{node="example-gpu-node-3",card="vram0",bdf="0000:01:00.0"}'
+        values: '12809404416+0x30'
+      - series: 'xe_vram_used_total_bytes{node="example-gpu-node-3",card="vram0",bdf="0000:01:00.0"}'
+        values: '11198791680+0x30'
+    alert_rule_test:
+      # 1.5 GiB free is under the retired 2 GiB absolute threshold.
+      - eval_time: 20m
+        alertname: XeVramNearCapacity
+        exp_alerts: []
+      # 87.43% util is under the 90% percentage threshold that replaces it.
+      - eval_time: 20m
+        alertname: XeVramHighUtilization
+        exp_alerts: []
+
+  # On the B60 the absolute rule was not noise but REDUNDANT: 90% util is
+  # 2.39 GiB free, so the percentage already fires before 2 GiB free is reached.
+  # Sub-2-GiB free on this card must still page - via the percentage.
+  - interval: 1m
+    name: the B60 under 2 GiB free still pages, through the percentage alert
+    input_series:
+      - series: 'xe_vram_capacity_bytes{node="example-gpu-node-2",card="vram0",bdf="0000:01:00.0"}'
+        values: '25669140480+0x30'
+      - series: 'xe_vram_used_total_bytes{node="example-gpu-node-2",card="vram0",bdf="0000:01:00.0"}'
+        values: '23669140480+0x30'
+    alert_rule_test:
+      - eval_time: 20m
+        alertname: XeVramNearCapacity
+        exp_alerts: []
+      - eval_time: 5m
+        alertname: XeVramHighUtilization
+        exp_alerts: []
+      - eval_time: 20m
+        alertname: XeVramHighUtilization
+        exp_alerts:
+          - exp_labels:
+              severity: warning
+              node: example-gpu-node-2
+              card: vram0
+              bdf: "0000:01:00.0"
+            exp_annotations:
+              summary: "Intel xe VRAM >90% on example-gpu-node-2 (vram0)"
+              description: "Card 0000:01:00.0/vram0 on example-gpu-node-2 at 92.21% of capacity for 10m — co-residency headroom is nearly gone. Check which workloads share the card."
+
+  # Coverage proof for the small card: at the measured 24h minimum free of
+  # 0.98 GiB the B580 crosses 90%, so retiring the absolute rule loses no
+  # genuinely-tight state - 90% lands under the noise floor and over the
+  # measured spill onset on both cards.
+  - interval: 1m
+    name: genuine B580 tightness still pages after the retirement
+    input_series:
+      - series: 'xe_vram_capacity_bytes{node="example-gpu-node-3",card="vram0",bdf="0000:01:00.0"}'
+        values: '12809404416+0x30'
+      - series: 'xe_vram_used_total_bytes{node="example-gpu-node-3",card="vram0",bdf="0000:01:00.0"}'
+        values: '11752595456+0x30'
+    alert_rule_test:
+      - eval_time: 20m
+        alertname: XeVramHighUtilization
+        exp_alerts:
+          - exp_labels:
+              severity: warning
+              node: example-gpu-node-3
+              card: vram0
+              bdf: "0000:01:00.0"
+            exp_annotations:
+              summary: "Intel xe VRAM >90% on example-gpu-node-3 (vram0)"
+              description: "Card 0000:01:00.0/vram0 on example-gpu-node-3 at 91.75% of capacity for 10m — co-residency headroom is nearly gone. Check which workloads share the card."
+
+  # A card with real headroom must stay quiet on both surviving rules.
+  - interval: 1m
+    name: a card with headroom stays quiet
+    input_series:
+      - series: 'xe_vram_capacity_bytes{node="example-gpu-node-2",card="vram0",bdf="0000:01:00.0"}'
+        values: '25669140480+0x30'
+      - series: 'xe_vram_used_total_bytes{node="example-gpu-node-2",card="vram0",bdf="0000:01:00.0"}'
+        values: '15401484288+0x30'
+      - series: 'xe_vram_exporter_up{node="example-gpu-node-2"}'
+        values: '1+0x30'
+    alert_rule_test:
+      - eval_time: 20m
+        alertname: XeVramHighUtilization
+        exp_alerts: []
+      - eval_time: 20m
+        alertname: XeVramNearCapacity
+        exp_alerts: []
+      - eval_time: 20m
+        alertname: XeVramExporterDown
+        exp_alerts: []
+
+  # Losing the telemetry itself must still page: every rule above reads series
+  # only this exporter emits, so a dead exporter silences them rather than
+  # firing them.
+  - interval: 1m
+    name: a dead exporter pages on its own cause
+    input_series:
+      - series: 'xe_vram_exporter_up{node="example-gpu-node-3"}'
+        values: '0+0x30'
+    alert_rule_test:
+      - eval_time: 5m
+        alertname: XeVramExporterDown
+        exp_alerts: []
+      - eval_time: 20m
+        alertname: XeVramExporterDown
+        exp_alerts:
+          - exp_labels:
+              severity: warning
+              node: example-gpu-node-3
+            exp_annotations:
+              summary: "xe-vram-exporter cannot read dmem on example-gpu-node-3"
+              description: "xe_vram_exporter_up==0 for 10m — the cgroup-v2 dmem mount or controller is unavailable, so VRAM telemetry for this node is missing. Check the DaemonSet pod, the /sys/fs/cgroup mount, and that the dmem controller is enabled (`cat /sys/fs/cgroup/cgroup.controllers`)."

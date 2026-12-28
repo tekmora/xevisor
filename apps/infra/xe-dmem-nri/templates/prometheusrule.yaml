@@ -1,0 +1,19 @@
+{{- if and .Values.enabled .Values.monitoring.enabled }}
+{{- /*
+  These alerts depend on the plugin metrics. Enable both together.
+
+  The rules are held in files/ and injected verbatim: their annotations contain
+  Prometheus {{ $labels.x }} templating, which Helm would otherwise try to parse.
+
+*/}}
+apiVersion: monitoring.coreos.com/v1
+kind: PrometheusRule
+metadata:
+  name: xe-dmem-enforcement
+  namespace: monitoring
+  labels:
+    release: kube-prometheus-stack
+spec:
+  groups:
+{{ .Files.Get "files/enforcement-rules.tpl" | indent 4 }}
+{{- end }}

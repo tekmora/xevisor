@@ -1,0 +1,16 @@
+apiVersion: v2
+name: xe-dmem-nri
+description: Apply per-container Intel Xe GPU memory limits through containerd NRI and cgroup v2.
+type: application
+version: 0.1.0
+appVersion: "0.1.0"
+keywords:
+  - nri
+  - containerd
+  - intel-arc
+  - vram
+  - dmem
+maintainers:
+  - name: tekmora
+sources:
+  - https://github.com/tekmora/xevisor/tree/main/apps/infra/xe-dmem-nri

@@ -1,0 +1,39 @@
+{{- if and .Values.enabled .Values.podMapping.enabled .Values.rbac.create }}
+# Least privilege for pod-UID -> namespace/pod resolution: read-only pods, no
+# other verbs, no other resources. The informer filters to spec.nodeName, but
+# RBAC for a pod informer is cluster-scoped (fieldSelectors do not narrow it).
+apiVersion: v1
+kind: ServiceAccount
+metadata:
+  name: {{ .Values.serviceAccount.name }}
+  namespace: kube-system
+  labels:
+    app.kubernetes.io/name: xe-vram-exporter
+automountServiceAccountToken: false
+---
+apiVersion: rbac.authorization.k8s.io/v1
+kind: ClusterRole
+metadata:
+  name: xe-vram-exporter
+  labels:
+    app.kubernetes.io/name: xe-vram-exporter
+rules:
+  - apiGroups: [""]
+    resources: ["pods"]
+    verbs: ["get", "list", "watch"]
+---
+apiVersion: rbac.authorization.k8s.io/v1
+kind: ClusterRoleBinding
+metadata:
+  name: xe-vram-exporter
+  labels:
+    app.kubernetes.io/name: xe-vram-exporter
+roleRef:
+  apiGroup: rbac.authorization.k8s.io
+  kind: ClusterRole
+  name: xe-vram-exporter
+subjects:
+  - kind: ServiceAccount
+    name: {{ .Values.serviceAccount.name }}
+    namespace: kube-system
+{{- end }}

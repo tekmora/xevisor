@@ -1,0 +1,93 @@
+{{- if .Values.enabled }}
+apiVersion: apps/v1
+kind: DaemonSet
+metadata:
+  name: xe-dmem-nri
+  namespace: kube-system
+  labels:
+    app.kubernetes.io/name: xe-dmem-nri
+    app.kubernetes.io/managed-by: {{ .Release.Service }}
+spec:
+  selector:
+    matchLabels:
+      app.kubernetes.io/name: xe-dmem-nri
+  template:
+    metadata:
+      labels:
+        app.kubernetes.io/name: xe-dmem-nri
+    spec:
+      # One node at a time. hostname pin, not the GPU node label, so a second
+      # GPU node can never be picked up by a label change.
+      nodeSelector:
+        kubernetes.io/hostname: {{ required "node.hostname is required" .Values.node.hostname | quote }}
+      # The plugin talks only to the NRI socket; it never calls the API server.
+      automountServiceAccountToken: false
+      priorityClassName: system-node-critical
+      terminationGracePeriodSeconds: 10
+      containers:
+        - name: plugin
+          image: "{{ .Values.image.repository }}:{{ .Values.image.tag }}@{{ required "image.digest is required when enabled=true" .Values.image.digest }}"
+          args:
+            - --nri-socket={{ .Values.nri.socketPath }}
+            - --plugin-name={{ .Values.nri.pluginName }}
+            - --plugin-index={{ .Values.nri.pluginIndex }}
+            - --annotation={{ .Values.annotation }}
+            - --metrics-address=:{{ .Values.metrics.port }}
+            - --sys-root=/host-sys
+            - --cgroup-root=/host-cgroup
+            - --reconnect-delay={{ .Values.nri.reconnectDelay }}
+          securityContext:
+            # root: the NRI socket is root-owned 0600 and its mode is fixed.
+            # Justified in the Dockerfile; everything else is dropped.
+            runAsUser: 0
+            runAsGroup: 0
+            allowPrivilegeEscalation: false
+            readOnlyRootFilesystem: true
+            privileged: false
+            capabilities:
+              drop: ["ALL"]
+            seccompProfile:
+              type: RuntimeDefault
+          ports:
+            - name: metrics
+              containerPort: {{ .Values.metrics.port }}
+          # Liveness is process-only on purpose: a containerd restart drops the
+          # NRI connection, and restarting the plugin for that would turn a
+          # transient runtime blip into a CrashLoopBackOff.
+          livenessProbe:
+            httpGet:
+              path: /livez
+              port: metrics
+            initialDelaySeconds: 5
+            periodSeconds: 20
+          readinessProbe:
+            httpGet:
+              path: /readyz
+              port: metrics
+            initialDelaySeconds: 3
+            periodSeconds: 10
+          resources:
+            {{- toYaml .Values.resources | nindent 12 }}
+          volumeMounts:
+            - name: nri
+              mountPath: /var/run/nri
+            - name: sys
+              mountPath: /host-sys
+              readOnly: true
+            - name: cgroup
+              mountPath: /host-cgroup
+              readOnly: true
+      volumes:
+        - name: nri
+          hostPath:
+            path: /var/run/nri
+            type: DirectoryOrCreate
+        - name: sys
+          hostPath:
+            path: /sys
+            type: Directory
+        - name: cgroup
+          hostPath:
+            path: /sys/fs/cgroup
+            type: Directory
+{{- end }}

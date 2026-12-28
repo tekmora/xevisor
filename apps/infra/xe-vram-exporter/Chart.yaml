@@ -1,0 +1,17 @@
+apiVersion: v2
+name: xe-vram-exporter
+description: Read per-card and per-pod Intel Xe GPU memory usage from cgroup v2 for Prometheus.
+type: application
+version: 0.1.0
+appVersion: "0.1.1"
+keywords:
+  - prometheus
+  - exporter
+  - intel-arc
+  - vram
+  - dmem
+  - gpu
+maintainers:
+  - name: tekmora
+sources:
+  - https://github.com/tekmora/xevisor/tree/main/apps/infra/xe-vram-exporter
