@@ -37,9 +37,10 @@ func writeCgroupTree(t *testing.T) string {
 		}
 	}
 
-	// Root: capacity (with a stolen region that must be skipped) + total used.
+	// The card includes 1 GiB outside the pod. Reading pod usage as the
+	// card total must fail even when there is only one busy pod.
 	write(root, "dmem.capacity", "drm/"+bdf+"/stolen0 268435456\n"+key+" 25757220864\n")
-	write(root, "dmem.current", "drm/"+bdf+"/stolen0 1024\n"+key+" 20166848512\n")
+	write(root, "dmem.current", "drm/"+bdf+"/stolen0 1024\n"+key+" 21240590336\n")
 
 	// One capped, in-use pod slice.
 	podDir := filepath.Join(root, "kubepods.slice", "kubepods-besteffort.slice", podSarg)
@@ -124,7 +125,7 @@ func TestCollectResolvedPod(t *testing.T) {
 	// Card total used from the root cgroup.
 	if m := find(got["xe_vram_used_total_bytes"], map[string]string{"card": region, "bdf": bdf}); m == nil {
 		t.Fatal("missing xe_vram_used_total_bytes")
-	} else if v := m.GetGauge().GetValue(); v != 20166848512 {
+	} else if v := m.GetGauge().GetValue(); v != 21240590336 {
 		t.Fatalf("used_total = %v", v)
 	}
 
