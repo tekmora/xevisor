@@ -6,7 +6,10 @@ XeVisor exposes Intel Xe GPU memory usage to Prometheus and includes an optional
 [![Guide](https://img.shields.io/badge/guide-read-155e75?style=for-the-badge)](https://tekmora.github.io/xevisor/)
 [![EUPL 1.2](https://img.shields.io/badge/license-EUPL%201.2-485475?style=for-the-badge)](LICENSE)
 
-![XeVisor](docs/assets/readme.png)
+<picture>
+  <source media="(max-width: 600px)" srcset="docs/assets/readme-phone.png">
+  <img src="docs/assets/readme.png" width="100%" alt="xevisor — Intel Xe memory use. A curved lens reflects turquoise memory gauges.">
+</picture>
 
 **[Run the local checks](GUIDE.md)** · [Roadmap](ROADMAP.md) · [Contribute](CONTRIBUTING.md)
 
@@ -35,4 +38,4 @@ XeVisor (zee-VY-zor) pairs the Intel Xe driver name with a visor, a way to see d
 
 [European Union Public Licence 1.2](LICENSE)
 
-Artwork comes from the [Plurano design system](https://github.com/plurano/design-system). Project names and logos are outside the code license.
+Artwork comes from [Lineamentum](https://github.com/plurano/lineamentum), the Plurano design system. Project names and logos are outside the code license.
