@@ -12,7 +12,7 @@ concurrency:
   cancel-in-progress: ${{ github.event_name == 'pull_request' }}
 jobs:
   verify:
-    name: Verify project
+    name: Project tests
     runs-on: ubuntu-24.04
     timeout-minutes: 20
     steps:
@@ -28,3 +28,19 @@ jobs:
           version: v4.3.3
           checksum-policy: required
       - run: make verify-all
+  licence:
+    uses: plurano/horistes/.github/workflows/licence.yml@252856125955fe3f5d35d0199493757321d31c39 # main
+
+  required:
+    name: Verify project
+    needs: [verify, licence]
+    if: always()
+    runs-on: ubuntu-24.04
+    timeout-minutes: 2
+    permissions: {}
+    steps:
+      - name: Require both checks to succeed
+        env:
+          TESTS: ${{ needs.verify.result }}
+          LICENCE: ${{ needs.licence.result }}
+        run: test "$TESTS" = success && test "$LICENCE" = success
