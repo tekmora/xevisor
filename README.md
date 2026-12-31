@@ -38,4 +38,4 @@ XeVisor (zee-VY-zor) pairs the Intel Xe driver name with a visor, a way to see d
 
 [European Union Public Licence 1.2](LICENSE)
 
-Artwork comes from [Lineamentum](https://github.com/plurano/lineamentum), the Plurano design system. Project names and logos are outside the code license.
+The four illustrations in `docs/assets/` come from [Lineamentum](https://github.com/plurano/lineamentum) and use [EUPL-1.2](LICENSES/EUPL-1.2.txt). The licence excludes project names and logos.
