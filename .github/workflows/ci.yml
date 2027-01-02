@@ -29,7 +29,7 @@ jobs:
           checksum-policy: required
       - run: make verify-all
   licence:
-    uses: plurano/horistes/.github/workflows/licence.yml@a70108d55638dd3c5472afaf3049f3fbc42e9c22 # main
+    uses: plurano/horistes/.github/workflows/licence.yml@9659b9132ffe228ea93470502a4df9541add9424 # main
 
   required:
     name: Verify project
